@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lucky Draw Real-Time | จอทีวี & รีโมทผู้บริหาร</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Prompt', sans-serif;
+      background: radial-gradient(circle at top, #1e293b 0%, #0f172a 100%);
+      color: #f8fafc;
+      min-height: 100vh;
+    }
+    .slot-box {
+      background: linear-gradient(180deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
+      border: 4px solid #fbbf24;
+      box-shadow: inset 0 10px 20px rgba(0,0,0,0.8), 0 0 30px rgba(251, 191, 36, 0.4);
+      width: 120px;
+      height: 165px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 5.5rem;
+      font-weight: 700;
+      color: #fde047;
+      text-shadow: 0 0 20px rgba(253, 224, 71, 0.8);
+      border-radius: 1rem;
+      user-select: none;
+    }
+    .red-spin-btn {
+      background: radial-gradient(circle at 30% 30%, #ff4d4d, #dc2626 60%, #991b1b);
+      box-shadow: 0 10px 0 #7f1d1d, 0 15px 30px rgba(220, 38, 38, 0.5);
+      transition: all 0.1s ease;
+    }
+    .red-spin-btn:active:not(:disabled) {
+      transform: translateY(8px);
+      box-shadow: 0 2px 0 #7f1d1d, 0 5px 15px rgba(220, 38, 38, 0.5);
+    }
+    .red-spin-btn:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.8); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popIn 0.45s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+    }
+  </style>
+</head>
+<body class="p-4 md:p-6">
+
+  <div class="max-w-5xl mx-auto">
+    <!-- Header & Navigation Tabs -->
+    <header class="flex flex-col md:flex-row items-center justify-between gap-4 mb-6 pb-4 border-b border-slate-700">
+      <div>
+        <h1 class="text-2xl font-bold text-amber-400">🎉 Lucky Draw Real-Time</h1>
+        <p class="text-slate-400 text-xs">ซิงค์หน้าจอทีวีกับรีโมทมือถือผู้บริหารแบบเรียลไทม์</p>
+      </div>
+      <nav class="flex flex-wrap gap-2 bg-slate-800/80 p-1.5 rounded-xl border border-slate-700">
+        <button onclick="switchTab('tv')" id="tab-tv" class="px-3 py-2 rounded-lg text-sm font-medium transition bg-amber-500 text-slate-900">
+          📺 หน้าจอทีวี
+        </button>
+        <button onclick="switchTab('remote')" id="tab-remote" class="px-3 py-2 rounded-lg text-sm font-medium transition text-slate-300 hover:bg-slate-700">
+          📱 รีโมทผู้บริหาร
+        </button>
+        <button onclick="switchTab('register')" id="tab-register" class="px-3 py-2 rounded-lg text-sm font-medium transition text-slate-300 hover:bg-slate-700">
+          📝 ลงทะเบียน
+        </button>
+        <button onclick="switchTab('setup')" id="tab-setup" class="px-3 py-2 rounded-lg text-sm font-medium transition text-slate-300 hover:bg-slate-700">
+          🎁 รางวัล & ประวัติ
+        </button>
+      </nav>
+    </header>
+
+    <!-- ===================================== -->
+    <!-- TAB 1: หน้าจอทีวี (รอรับสัญญาณ Real-time) -->
+    <!-- ===================================== -->
+    <section id="section-tv" class="space-y-6">
+      <div class="bg-slate-900/90 border-2 border-slate-700 rounded-3xl p-8 md:p-14 text-center shadow-2xl">
+        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/20 text-emerald-400 text-xs font-medium mb-4 border border-emerald-500/30">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          กำลังเชื่อมต่อรอรับสัญญาณจากมือถือผู้บริหาร...
+        </div>
+
+        <div id="tvPrizeTitle" class="text-2xl md:text-4xl font-bold text-amber-300 mb-8 min-h-[44px]">
+          เตรียมพร้อมลุ้นรางวัลพิเศษ!
+        </div>
+
+        <!-- ช่องตัวเลข Slot Machine ขนาดใหญ่ -->
+        <div class="flex justify-center items-center gap-5 md:gap-8 my-8">
+          <div id="reel-0" class="slot-box">0</div>
+          <div id="reel-1" class="slot-box">0</div>
+          <div id="reel-2" class="slot-box">0</div>
+        </div>
+
+        <div class="text-slate-400 text-sm mt-4">
+          ผู้มีสิทธิ์ลุ้นรางวัลคงเหลือ: <strong id="tvAvailableCount" class="text-emerald-400 text-lg">0</strong> คน
+        </div>
+
+        <!-- แบนเนอร์แสดงชื่อผู้โชคดีบนจอทีวี -->
+        <div id="winnerBanner" class="hidden mt-10 p-6 md:p-8 rounded-2xl bg-gradient-to-r from-amber-500/20 via-yellow-400/20 to-amber-500/20 border-2 border-amber-400 animate-pop">
+          <p class="text-amber-300 text-base uppercase tracking-widest mb-1">🎉 ขอแสดงความยินดีกับผู้โชคดี 🎉</p>
+          <div class="text-4xl md:text-5xl font-bold text-white mt-2" id="winnerName">-</div>
+          <div class="text-xl text-amber-200 mt-2" id="winnerDept">-</div>
+          <div class="inline-block mt-4 px-5 py-1.5 bg-amber-500 text-slate-900 font-bold rounded-full text-base">
+            หมายเลข <span id="winnerNum">000</span> • <span id="winnerPrizeLabel">-</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================== -->
+    <!-- TAB 2: รีโมทผู้บริหาร (ล็อกด้วยรหัส PIN) -->
+    <!-- ===================================== -->
+    <section id="section-remote" class="hidden max-w-md mx-auto">
+      
+      <!-- หน้าจอล็อกรหัสผ่าน -->
+      <div id="remoteLockScreen" class="bg-slate-800/90 border border-slate-700 rounded-3xl p-8 text-center shadow-2xl space-y-5">
+        <div class="w-16 h-16 mx-auto rounded-full bg-amber-500/20 flex items-center justify-center text-3xl">
+          🔐
+        </div>
+        <div>
+          <h2 class="text-xl font-bold text-white">กรอกรหัสผ่านผู้บริหาร</h2>
+          <p class="text-slate-400 text-xs mt-1">เพื่อปลดล็อกปุ่มสุ่มรางวัลบนมือถือ</p>
+        </div>
+        <form onsubmit="unlockRemote(event)" class="space-y-4">
+          <input type="password" id="adminPinInput" inputmode="numeric" required placeholder="••••"
+            class="w-full text-center text-2xl tracking-[0.5em] bg-slate-900 border border-slate-600 rounded-xl px-4 py-3 text-amber-300 focus:outline-none focus:border-amber-400">
+          <button type="submit" id="unlockBtn" class="w-full bg-amber-500 hover:bg-amber-400 text-slate-900 font-bold py-3 rounded-xl transition">
+            ปลดล็อกรีโมท
+          </button>
+        </form>
+        <p id="pinErrorMsg" class="hidden text-red-400 text-sm"></p>
+      </div>
+
+      <!-- หน้าจอกดสุ่ม (แสดงเมื่อใส่รหัสถูกต้อง) -->
+      <div id="remoteControlPanel" class="hidden bg-slate-800/90 border border-slate-700 rounded-3xl p-6 text-center shadow-2xl space-y-6">
+        <div class="flex items-center justify-between">
+          <span class="px-3 py-1 bg-emerald-500/20 text-emerald-300 rounded-full text-xs font-semibold">🔓 ปลดล็อกแล้ว</span>
+          <button onclick="lockRemote()" class="text-xs text-slate-400 hover:text-red-400">ล็อกหน้าจอ 🔒</button>
+        </div>
+
+        <h2 class="text-xl font-bold text-white">เลือกรางวัล & กดสุ่มขึ้นจอทีวี</h2>
+
+        <div class="text-left">
+          <label class="block text-sm text-slate-400 mb-2">ของรางวัลรอบนี้</label>
+          <select id="prizeSelect" class="w-full bg-slate-900 border border-amber-500/60 text-amber-300 text-lg font-semibold rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-amber-400">
+            <option value="">-- กำลังโหลดรางวัล --</option>
+          </select>
+        </div>
+
+        <div class="flex justify-center gap-6 text-sm bg-slate-900/60 py-3 rounded-xl">
+          <span class="text-slate-300">ทั้งหมด: <strong id="totalCount" class="text-white">0</strong></span>
+          <span class="text-emerald-400">คงเหลือ: <strong id="availableCount">0</strong></span>
+        </div>
+
+        <!-- ปุ่มกดสุ่มสีแดงบนมือถือ -->
+        <button id="remoteSpinBtn" onclick="triggerRemoteDraw()" class="red-spin-btn w-52 h-52 rounded-full text-white font-bold text-2xl tracking-wide flex flex-col items-center justify-center mx-auto border-4 border-red-300/60">
+          <span>กดสุ่ม</span>
+          <span class="text-xs font-normal mt-1 opacity-90">ส่งสัญญาณขึ้นจอทีวี</span>
+        </button>
+
+        <div id="remoteStatusBox" class="hidden p-4 rounded-xl bg-emerald-900/40 border border-emerald-500/50 text-sm text-emerald-200"></div>
+
+        <button onclick="resetScreen()" class="text-xs text-slate-400 hover:text-white underline">
+          ล้างหน้าจอทีวีเตรียมพร้อมรอบถัดไป
+        </button>
+      </div>
+    </section>
+
+    <!-- ===================================== -->
+    <!-- TAB 3: หน้าลงทะเบียนพนักงาน             -->
+    <!-- ===================================== -->
+    <section id="section-register" class="hidden max-w-lg mx-auto">
+      <div class="bg-slate-800/90 border border-slate-700 rounded-2xl p-6 md:p-8 shadow-xl">
+        <h2 class="text-xl font-bold text-amber-400 mb-2">ลงทะเบียนรับสิทธิ์จับของขวัญ</h2>
+        <p class="text-slate-400 text-sm mb-6">กรอกชื่อ-นามสกุล และแผนก เพื่อรับหมายเลขลุ้นรางวัล</p>
+
+        <form id="registerForm" onsubmit="handleRegister(event)" class="space-y-4">
+          <div>
+            <label class="block text-sm text-slate-300 mb-1">ชื่อ - นามสกุล</label>
+            <input type="text" id="regName" required placeholder="เช่น สมชาย ใจดี"
+              class="w-full bg-slate-900 border border-slate-600 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-amber-400">
+          </div>
+          <div>
+            <label class="block text-sm text-slate-300 mb-1">แผนก / ฝ่าย</label>
+            <input type="text" id="regDept" required placeholder="เช่น บัญชี, การตลาด, คลังสินค้า"
+              class="w-full bg-slate-900 border border-slate-600 rounded-xl px-4 py-3 text-white focus:outline-none focus:border-amber-400">
+          </div>
+          <button type="submit" id="regSubmitBtn" class="w-full bg-amber-500 hover:bg-amber-400 text-slate-900 font-bold py-3.5 rounded-xl transition text-lg mt-2">
+            ยืนยันการลงทะเบียน
+          </button>
+        </form>
+
+        <div id="regSuccessCard" class="hidden mt-6 p-5 bg-emerald-900/40 border border-emerald-500/60 rounded-xl text-center animate-pop">
+          <p class="text-emerald-300 text-sm">ลงทะเบียนสำเร็จ! หมายเลขของคุณคือ</p>
+          <div id="regAssignedNumber" class="text-5xl font-bold text-amber-400 my-2 tracking-wider">001</div>
+          <p id="regAssignedInfo" class="text-white text-sm"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================== -->
+    <!-- TAB 4: ตั้งค่าของรางวัล & ประวัติผู้ชนะ  -->
+    <!-- ===================================== -->
+    <section id="section-setup" class="hidden grid md:grid-cols-2 gap-6">
+      <div class="bg-slate-800/90 border border-slate-700 rounded-2xl p-6 shadow-xl">
+        <h2 class="text-lg font-bold text-amber-400 mb-4">🎁 ตั้งค่ารายการของรางวัล</h2>
+        <form onsubmit="handleAddPrize(event)" class="flex gap-2 mb-4">
+          <input type="text" id="newPrizeInput" required placeholder="ระบุชื่อของรางวัล..."
+            class="flex-1 bg-slate-900 border border-slate-600 rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-amber-400">
+          <button type="submit" class="bg-amber-500 hover:bg-amber-400 text-slate-900 font-bold px-4 py-2.5 rounded-xl transition">
+            + เพิ่ม
+          </button>
+        </form>
+        <ul id="prizeListUI" class="space-y-2 max-h-80 overflow-y-auto pr-1"></ul>
+      </div>
+
+      <div class="bg-slate-800/90 border border-slate-700 rounded-2xl p-6 shadow-xl">
+        <div class="flex justify-between items-center mb-4">
+          <h2 class="text-lg font-bold text-emerald-400">🏆 รายชื่อผู้โชคดีที่ได้รับรางวัลแล้ว</h2>
+          <button onclick="loadData()" class="text-xs bg-slate-700 hover:bg-slate-600 px-3 py-1 rounded-lg">รีเฟรช</button>
+        </div>
+        <div class="overflow-x-auto max-h-80 overflow-y-auto">
+          <table class="w-full text-sm text-left">
+            <thead class="text-xs text-slate-400 uppercase bg-slate-900/50 sticky top-0">
+              <tr>
+                <th class="px-3 py-2">เลข</th>
+                <th class="px-3 py-2">ชื่อ - แผนก</th>
+                <th class="px-3 py-2">รางวัล</th>
+              </tr>
+            </thead>
+            <tbody id="winnerTableBody" class="divide-y divide-slate-700"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    // ⚠️ นำ Web App URL ที่ได้จากการ Deploy Google Apps Script มาวางตรงนี้
+    const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyZloOow3Ba2bghrywW6NtbHjAT2vzYIUYsfqHq5FJG0q-Nj28Ex88IyspfNh5Rm-TnSQ/exec';
+
+    let appState = { participants: [], prizes: [], winners: [] };
+    let lastEventId = null;
+    let isSpinning = false;
+    let currentTab = 'tv';
+    let pollingTimer = null;
+    let verifiedAdminPin = '';
+
+    window.addEventListener('DOMContentLoaded', () => {
+      if (SCRIPT_URL === 'YOUR_GOOGLE_APPS_SCRIPT_WEB_APP_URL') {
+        alert('กรุณาใส่ Google Apps Script Web App URL ในไฟล์ index.html ก่อนใช้งานจริง');
+        return;
+      }
+      loadData();
+      startTvPolling();
+    });
+
+    function switchTab(tab) {
+      currentTab = tab;
+      ['tv', 'remote', 'register', 'setup'].forEach(t => {
+        document.getElementById(`section-${t}`).classList.toggle('hidden', t !== tab);
+        const btn = document.getElementById(`tab-${t}`);
+        btn.className = (t === tab)
+          ? 'px-3 py-2 rounded-lg text-sm font-medium transition bg-amber-500 text-slate-900'
+          : 'px-3 py-2 rounded-lg text-sm font-medium transition text-slate-300 hover:bg-slate-700';
+      });
+      if (tab === 'remote' || tab === 'setup' || tab === 'tv') loadData();
+    }
+
+    // ตรวจสอบสัญญาณจาก Google Sheets ทุกๆ 1.2 วินาที (เฉพาะหน้าจอทีวี)
+    function startTvPolling() {
+      if (pollingTimer) clearInterval(pollingTimer);
+      pollingTimer = setInterval(async () => {
+        if (currentTab !== 'tv' || isSpinning) return;
+        try {
+          const res = await fetch(`${SCRIPT_URL}?action=getLiveState`);
+          const data = await res.json();
+          if (data.status !== 'success') return;
+
+          const live = data.live;
+          if (lastEventId === null) {
+            lastEventId = live.eventId;
+            return;
+          }
+
+          if (live.eventId !== lastEventId) {
+            lastEventId = live.eventId;
+            if (live.state === 'spinning') {
+              playSlotAnimation(live);
+            } else if (live.state === 'idle') {
+              document.getElementById('tvPrizeTitle').textContent = 'เตรียมพร้อมลุ้นรางวัลพิเศษ!';
+              document.getElementById('winnerBanner').classList.add('hidden');
+              ['reel-0', 'reel-1', 'reel-2'].forEach(id => document.getElementById(id).textContent = '0');
+            }
+          }
+        } catch (err) {
+          console.error('Polling error:', err);
+        }
+      }, 1200);
+    }
+
+    // อนิเมชันหมุน Slot Machine บนหน้าจอทีวี
+    async function playSlotAnimation(winner) {
+      isSpinning = true;
+      document.getElementById('winnerBanner').classList.add('hidden');
+      document.getElementById('tvPrizeTitle').textContent = `กำลังสุ่มรางวัล: ${winner.prizeName}`;
+
+      const targetDigits = String(winner.number).padStart(3, '0').split('');
+      const reels = [
+        document.getElementById('reel-0'),
+        document.getElementById('reel-1'),
+        document.getElementById('reel-2')
+      ];
+
+      const intervals = reels.map(reel =>
+        setInterval(() => { reel.textContent = Math.floor(Math.random() * 10); }, 60)
+      );
+
+      const stopReel = (index, delay) => new Promise(resolve => {
+        setTimeout(() => {
+          clearInterval(intervals[index]);
+          reels[index].textContent = targetDigits[index];
+          resolve();
+        }, delay);
+      });
+
+      await stopReel(0, 1500);
+      await stopReel(1, 900);
+      await stopReel(2, 1000);
+
+      document.getElementById('winnerName').textContent = winner.fullName;
+      document.getElementById('winnerDept').textContent = `แผนก: ${winner.department}`;
+      document.getElementById('winnerNum').textContent = winner.number;
+      document.getElementById('winnerPrizeLabel').textContent = winner.prizeName;
+      document.getElementById('winnerBanner').classList.remove('hidden');
+
+      isSpinning = false;
+      loadData();
+    }
+
+    // ปลดล็อกหน้าจอรีโมทด้วยรหัส PIN
+    async function unlockRemote(e) {
+      e.preventDefault();
+      const pin = document.getElementById('adminPinInput').value.trim();
+      const unlockBtn = document.getElementById('unlockBtn');
+      const errMsg = document.getElementById('pinErrorMsg');
+
+      unlockBtn.disabled = true;
+      unlockBtn.textContent = 'กำลังตรวจสอบ...';
+      errMsg.classList.add('hidden');
+
+      try {
+        const res = await fetch(SCRIPT_URL, {
+          method: 'POST',
+          body: JSON.stringify({ action: 'verifyPin', pin })
+        });
+        const data = await res.json();
+        if (data.status === 'success') {
+          verifiedAdminPin = pin;
+          document.getElementById('remoteLockScreen').classList.add('hidden');
+          document.getElementById('remoteControlPanel').classList.remove('hidden');
+          document.getElementById('adminPinInput').value = '';
+        } else {
+          errMsg.textContent = '❌ รหัสผ่านไม่ถูกต้อง กรุณาลองใหม่';
+          errMsg.classList.remove('hidden');
+        }
+      } catch (err) {
+        errMsg.textContent = 'เกิดข้อผิดพลาดในการเชื่อมต่อ';
+        errMsg.classList.remove('hidden');
+      } finally {
+        unlockBtn.disabled = false;
+        unlockBtn.textContent = 'ปลดล็อกรีโมท';
+      }
+    }
+
+    // ล็อกหน้าจอรีโมท
+    function lockRemote() {
+      verifiedAdminPin = '';
+      document.getElementById('remoteControlPanel').classList.add('hidden');
+      document.getElementById('remoteLockScreen').classList.remove('hidden');
+      document.getElementById('remoteStatusBox').classList.add('hidden');
+    }
+
+    // ผู้บริหารกดปุ่มสีแดงบนมือถือเพื่อส่งสัญญาณสุ่มไปที่จอทีวี
+    async function triggerRemoteDraw() {
+      if (!verifiedAdminPin) {
+        lockRemote();
+        return;
+      }
+
+      const selectedPrize = document.getElementById('prizeSelect').value;
+      if (!selectedPrize) {
+        alert('กรุณาเลือกหรือเพิ่มของรางวัลก่อนครับ');
+        return;
+      }
+
+      const btn = document.getElementById('remoteSpinBtn');
+      const statusBox = document.getElementById('remoteStatusBox');
+      btn.disabled = true;
+      statusBox.classList.remove('hidden');
+      statusBox.textContent = '📡 กำลังส่งสัญญาณไปที่หน้าจอทีวี...';
+
+      try {
+        const res = await fetch(SCRIPT_URL, {
+          method: 'POST',
+          body: JSON.stringify({
+            action: 'triggerDraw',
+            prizeName: selectedPrize,
+            pin: verifiedAdminPin
+          })
+        });
+        const data = await res.json();
+        if (data.status === 'success') {
+          const w = data.winner;
+          statusBox.innerHTML = `✅ สุ่มสำเร็จ! หน้าจอทีวีกำลังหมุนไปที่หมายเลข <strong class="text-amber-300">${w.number}</strong><br>(${w.fullName} - ${w.department})`;
+          loadData();
+        } else {
+          statusBox.textContent = '⚠️ ' + (data.message || 'ไม่สามารถสุ่มได้');
+        }
+      } catch (err) {
+        statusBox.textContent = 'เกิดข้อผิดพลาดในการเชื่อมต่อ';
+      } finally {
+        setTimeout(() => { btn.disabled = false; }, 4000);
+      }
+    }
+
+    // ล้างหน้าจอทีวี
+    async function resetScreen() {
+      if (!verifiedAdminPin) return;
+      await fetch(SCRIPT_URL, {
+        method: 'POST',
+        body: JSON.stringify({ action: 'resetLiveState', pin: verifiedAdminPin })
+      });
+      document.getElementById('remoteStatusBox').classList.add('hidden');
+    }
+
+    // ดึงข้อมูลทั้งหมด
+    async function loadData() {
+      try {
+        const res = await fetch(`${SCRIPT_URL}?action=getAll`);
+        const data = await res.json();
+        if (data.status === 'success') {
+          appState = {
+            participants: data.participants || [],
+            prizes: data.prizes || [],
+            winners: data.winners || []
+          };
+          renderUI();
+        }
+      } catch (err) {
+        console.error(err);
+      }
+    }
+
+    function renderUI() {
+      const available = appState.participants.filter(p => p.status !== 'Won');
+      document.getElementById('totalCount').textContent = appState.participants.length;
+      document.getElementById('availableCount').textContent = available.length;
+      document.getElementById('tvAvailableCount').textContent = available.length;
+
+      const prizeSelect = document.getElementById('prizeSelect');
+      const currentSelected = prizeSelect.value;
+      prizeSelect.innerHTML = appState.prizes.length
+        ? appState.prizes.map(p => `<option value="${p.name}">${p.name}</option>`).join('')
+        : '<option value="">-- ยังไม่มีของรางวัล --</option>';
+      if (currentSelected && appState.prizes.some(p => p.name === currentSelected)) {
+        prizeSelect.value = currentSelected;
+      }
+
+      document.getElementById('prizeListUI').innerHTML = appState.prizes.map(p => `
+        <li class="flex items-center justify-between bg-slate-900/70 px-4 py-2.5 rounded-xl border border-slate-700">
+          <span class="text-white">${p.name}</span>
+          <button onclick="handleDeletePrize('${p.id}')" class="text-xs text-red-400 hover:text-red-300">ลบ</button>
+        </li>
+      `).join('');
+
+      document.getElementById('winnerTableBody').innerHTML = appState.winners.slice().reverse().map(w => `
+        <tr>
+          <td class="px-3 py-2 font-bold text-amber-400">${w.number}</td>
+          <td class="px-3 py-2">
+            <div class="text-white font-medium">${w.fullName}</div>
+            <div class="text-xs text-slate-400">${w.department}</div>
+          </td>
+          <td class="px-3 py-2 text-emerald-300 text-xs">${w.prizeName}</td>
+        </tr>
+      `).join('') || '<tr><td colspan="3" class="px-3 py-4 text-center text-slate-500">ยังไม่มีผู้ได้รับรางวัล</td></tr>';
+    }
+
+    // ลงทะเบียนพนักงาน
+    async function handleRegister(e) {
+      e.preventDefault();
+      const fullName = document.getElementById('regName').value.trim();
+      const department = document.getElementById('regDept').value.trim();
+      const btn = document.getElementById('regSubmitBtn');
+      btn.disabled = true;
+      btn.textContent = 'กำลังบันทึก...';
+
+      try {
+        const res = await fetch(SCRIPT_URL, {
+          method: 'POST',
+          body: JSON.stringify({ action: 'register', fullName, department })
+        });
+        const data = await res.json();
+        if (data.status === 'success') {
+          document.getElementById('regAssignedNumber').textContent = data.participant.number;
+          document.getElementById('regAssignedInfo').textContent = `${data.participant.fullName} (${data.participant.department})`;
+          document.getElementById('regSuccessCard').classList.remove('hidden');
+          document.getElementById('registerForm').reset();
+          loadData();
+        }
+      } catch (err) {
+        alert('เกิดข้อผิดพลาดในการเชื่อมต่อ');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'ยืนยันการลงทะเบียน';
+      }
+    }
+
+    // เพิ่มของรางวัล
+    async function handleAddPrize(e) {
+      e.preventDefault();
+      const prizeName = document.getElementById('newPrizeInput').value.trim();
+      if (!prizeName) return;
+      await fetch(SCRIPT_URL, {
+        method: 'POST',
+        body: JSON.stringify({ action: 'addPrize', prizeName })
+      });
+      document.getElementById('newPrizeInput').value = '';
+      loadData();
+    }
+
+    // ลบของรางวัล
+    async function handleDeletePrize(prizeId) {
+      if (!confirm('ยืนยันการลบของรางวัลนี้?')) return;
+      await fetch(SCRIPT_URL, {
+        method: 'POST',
+        body: JSON.stringify({ action: 'deletePrize', prizeId })
+      });
+      loadData();
+    }
+  </script>
+</body>
+</html>
